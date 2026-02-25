@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0a0a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Verso">
+<meta name="application-name" content="Verso">
+<meta name="description" content="Bloc de notas para poesías y letras de canciones">
+<meta name="msapplication-TileColor" content="#0a0a0f">
+<meta name="format-detection" content="telephone=no">
+<title>Verso — Bloc de Poesía</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<link rel="icon" type="image/svg+xml" href="icon-192.svg">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0a0a0f;
+  --bg2:     #0f0f18;
+  --bg3:     #14141f;
+  --surface: #1a1a28;
+  --surface2:#202033;
+  --border:  #2a2a3f;
+  --gold:    #c9a96e;
+  --gold2:   #e8c98a;
+  --text:    #e8e4da;
+  --text2:   #b0a890;
+  --text3:   #706858;
+  --accent:  #7b6fff;
+  --rose:    #c97070;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bot: env(safe-area-inset-bottom, 0px);
+  --safe-l:   env(safe-area-inset-left, 0px);
+  --safe-r:   env(safe-area-inset-right, 0px);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Cormorant Garamond', serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* Ambient bg */
+body::before {
+  content:'';
+  position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 5%,  rgba(123,111,255,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 70% at 80% 95%, rgba(201,169,110,0.06) 0%, transparent 60%);
+}
+
+/* ── SCREENS ── */
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  z-index: 1;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  background: var(--bg);
+  will-change: transform, opacity;
+}
+.screen.active  { pointer-events: all; }
+.screen.visible { opacity: 1; transform: none !important; }
+#list-screen    { transform: translateX(0); }
+#editor-screen  { transform: translateX(100%); }
+
+/* ── STATUS BAR SPACER ── */
+.status-spacer {
+  height: calc(var(--safe-top) + 8px);
+  flex-shrink: 0;
+  background: rgba(10,10,15,0.95);
+}
+
+/* ── HEADER ── */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px 14px;
+  border-bottom: 1px solid rgba(201,169,110,0.1);
+  background: rgba(10,10,15,0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.app-title {
+  font-family: 'Cinzel', serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.app-subtitle {
+  font-size: 10px;
+  color: var(--text3);
+  letter-spacing: 0.22em;
+  font-style: italic;
+  margin-top: 1px;
+}
+
+.icon-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--gold);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  -webkit-user-select: none; user-select: none;
+}
+.icon-btn:active { background: var(--surface2); transform: scale(0.93); }
+
+/* ── STATS ── */
+.stats-row {
+  display: flex;
+  gap: 20px;
+  padding: 12px 20px 8px;
+  flex-shrink: 0;
+}
+.stat { font-family: 'Cinzel', serif; font-size: 10px; color: var(--text3); letter-spacing: 0.12em; }
+.stat span { display: block; font-size: 15px; color: var(--gold); margin-bottom: 1px; }
+
+/* ── SEARCH ── */
+.search-wrap {
+  padding: 0 16px 10px;
+  flex-shrink: 0;
+  display: none;
+}
+.search-wrap.open { display: block; }
+.search-box {
+  position: relative;
+}
+.search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 13px; pointer-events: none; }
+.search-input {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 10px 14px 10px 36px;
+  color: var(--text);
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 15px;
+  font-style: italic;
+  outline: none;
+  caret-color: var(--gold);
+}
+.search-input::placeholder { color: var(--text3); }
+.search-input:focus { border-color: rgba(201,169,110,0.35); }
+
+/* ── LIST ── */
+.list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 12px 16px calc(var(--safe-bot) + 80px);
+}
+.list-scroll::-webkit-scrollbar { display: none; }
+
+.empty-state {
+  text-align: center;
+  padding: 80px 40px;
+  opacity: 0.5;
+}
+.empty-icon { font-size: 40px; margin-bottom: 14px; opacity: 0.25; }
+.empty-title { font-family: 'Cinzel', serif; font-size: 17px; color: var(--gold); margin-bottom: 8px; }
+.empty-text  { font-size: 14px; color: var(--text3); font-style: italic; line-height: 1.7; }
+
+/* ── NOTE CARD ── */
+.note-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 18px 18px 14px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  animation: cardIn 0.35s ease both;
+  -webkit-user-select: none; user-select: none;
+}
+@keyframes cardIn {
+  from { opacity:0; transform: translateY(10px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+.note-card::before {
+  content:'';
+  position: absolute;
+  left:0; top:0; bottom:0; width:2px;
+  background: linear-gradient(to bottom, var(--gold), transparent);
+  opacity:0;
+  transition: opacity 0.25s;
+}
+.note-card:active::before { opacity:1; }
+.note-card:active { background: var(--surface2); }
+
+.card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--text3);
+  margin-bottom: 9px;
+  text-transform: uppercase;
+}
+.badge-dot { width:5px; height:5px; border-radius:50%; background: var(--gold); flex-shrink:0; }
+.badge-dot.song   { background: var(--accent); }
+.badge-dot.haiku  { background: var(--rose); }
+.badge-dot.free   { background: var(--text3); }
+
+.card-title {
+  font-family: 'IM Fell English', serif;
+  font-size: 18px;
+  font-style: italic;
+  color: var(--text);
+  margin-bottom: 7px;
+  line-height: 1.3;
+}
+.card-preview {
+  font-size: 13px;
+  color: var(--text3);
+  font-style: italic;
+  line-height: 1.75;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+}
+.card-date { font-size: 10px; color: var(--text3); letter-spacing: 0.05em; }
+.card-actions { display: flex; gap: 4px; }
+.card-btn {
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  color: var(--text3);
+  font-size: 14px;
+  transition: all 0.2s;
+}
+.card-btn:active { background: var(--surface2); }
+.card-btn.share:active { color: var(--accent); }
+.card-btn.delete:active { color: var(--rose); }
+
+/* ── FAB ── */
+.fab {
+  position: fixed;
+  bottom: calc(var(--safe-bot) + 24px);
+  right: 22px;
+  width: 58px; height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border: none;
+  color: var(--bg);
+  font-size: 26px;
+  cursor: pointer;
+  box-shadow: 0 4px 24px rgba(201,169,110,0.35), 0 0 0 0 rgba(201,169,110,0.4);
+  transition: transform 0.25s, box-shadow 0.25s;
+  z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  -webkit-user-select: none; user-select: none;
+  animation: fabPulse 3s ease-in-out infinite;
+}
+@keyframes fabPulse {
+  0%, 100% { box-shadow: 0 4px 24px rgba(201,169,110,0.3); }
+  50%       { box-shadow: 0 4px 32px rgba(201,169,110,0.5), 0 0 0 8px rgba(201,169,110,0.06); }
+}
+.fab:active { transform: scale(0.92); }
+
+/* ── EDITOR HEADER ── */
+.editor-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 14px;
+  border-bottom: 1px solid rgba(201,169,110,0.08);
+  background: rgba(10,10,15,0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  flex-shrink: 0;
+}
+.back-btn {
+  width: 36px; height: 36px;
+  background: none; border: none;
+  color: var(--gold);
+  font-size: 22px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  -webkit-user-select: none; user-select: none;
+}
+.back-btn:active { opacity: 0.6; }
+.title-input {
+  flex: 1;
+  background: none; border: none; outline: none;
+  font-family: 'IM Fell English', serif;
+  font-size: 19px;
+  font-style: italic;
+  color: var(--text);
+  caret-color: var(--gold);
+}
+.title-input::placeholder { color: var(--text3); }
+
+/* ── TYPE SELECTOR ── */
+.type-row {
+  display: flex;
+  gap: 6px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  background: var(--bg2);
+  flex-shrink: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.type-row::-webkit-scrollbar { display: none; }
+.type-chip {
+  flex-shrink: 0;
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--text3);
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: all 0.2s;
+  -webkit-user-select: none; user-select: none;
+}
+.type-chip.active          { border-color: var(--gold);   color: var(--gold);   background: rgba(201,169,110,0.1); }
+.type-chip.active.song     { border-color: var(--accent); color: var(--accent); background: rgba(123,111,255,0.1); }
+.type-chip.active.haiku    { border-color: var(--rose);   color: var(--rose);   background: rgba(201,112,112,0.1); }
+.type-chip.active.free     { border-color: var(--text2);  color: var(--text2);  background: rgba(176,168,144,0.1); }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  background: var(--bg2);
+  flex-shrink: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.toolbar::-webkit-scrollbar { display: none; }
+.tool-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text2);
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-user-select: none; user-select: none;
+  transition: all 0.15s;
+}
+.tool-btn:active { border-color: var(--gold); color: var(--gold); background: var(--surface2); }
+.tool-divider { width:1px; height:18px; background: var(--border); flex-shrink:0; margin:0 2px; }
+
+/* ── EDITOR BODY ── */
+.editor-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: 20px 20px 12px;
+}
+.editor-body::-webkit-scrollbar { display: none; }
+.content-input {
+  width: 100%; min-height: 100%;
+  background: none; border: none; outline: none;
+  font-family: 'IM Fell English', serif;
+  font-size: 17px;
+  line-height: 2;
+  color: var(--text);
+  caret-color: var(--gold);
+  resize: none;
+  letter-spacing: 0.01em;
+}
+.content-input::placeholder { color: var(--text3); font-style: italic; }
+
+/* ── STATUS BAR ── */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px calc(var(--safe-bot) + 8px);
+  border-top: 1px solid rgba(255,255,255,0.04);
+  background: var(--bg2);
+  flex-shrink: 0;
+}
+.status-item { font-family: 'Cinzel', serif; font-size: 10px; color: var(--text3); letter-spacing: 0.1em; }
+.status-item span { color: var(--gold); }
+.status-spacer-flex { flex: 1; }
+
+/* ── SHARE MODAL ── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 30;
+  opacity: 0;
+  transition: opacity 0.3s;
+  display: none;
+}
+.overlay.open { display: block; opacity: 1; }
+
+.bottom-sheet {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  padding: 0 20px calc(var(--safe-bot) + 20px);
+  z-index: 31;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.32, 1.4, 0.64, 1);
+  max-height: 70vh;
+}
+.bottom-sheet.open { transform: translateY(0); }
+
+.sheet-handle {
+  width: 38px; height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin: 14px auto 18px;
+}
+.sheet-title {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  text-align: center;
+  margin-bottom: 20px;
+}
+.share-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.share-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 16px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+  font-family: 'Cinzel', serif;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--text2);
+  transition: all 0.2s;
+  -webkit-user-select: none; user-select: none;
+}
+.share-opt:active { border-color: var(--gold); color: var(--gold); background: var(--surface2); }
+.share-opt .opt-icon { font-size: 22px; }
+
+/* ── DELETE CONFIRM ── */
+.delete-sheet {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  padding: 0 20px calc(var(--safe-bot) + 20px);
+  z-index: 31;
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.32, 1.4, 0.64, 1);
+  text-align: center;
+}
+.delete-sheet.open { transform: translateY(0); }
+.delete-title { font-family: 'Cinzel', serif; font-size: 14px; color: var(--rose); letter-spacing: 0.15em; margin-bottom: 8px; }
+.delete-sub   { font-size: 13px; color: var(--text3); font-style: italic; margin-bottom: 20px; }
+.delete-btns  { display: flex; gap: 10px; }
+.btn-cancel {
+  flex: 1; padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none; color: var(--text2);
+  font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.btn-confirm {
+  flex: 1; padding: 14px;
+  border: none;
+  border-radius: 4px;
+  background: var(--rose); color: #fff;
+  font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.1em;
+  cursor: pointer;
+}
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: calc(var(--safe-bot) + 90px);
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: var(--surface2);
+  border: 1px solid rgba(201,169,110,0.25);
+  border-radius: 20px;
+  padding: 10px 20px;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  z-index: 50;
+  opacity: 0;
+  transition: all 0.3s ease;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ── INSTALL BANNER ── */
+.install-banner {
+  position: fixed;
+  top: calc(var(--safe-top) + 60px);
+  left: 16px; right: 16px;
+  background: var(--surface2);
+  border: 1px solid rgba(201,169,110,0.3);
+  border-radius: 10px;
+  padding: 14px 16px;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  animation: slideDown 0.4s cubic-bezier(0.32, 1.4, 0.64, 1);
+}
+@keyframes slideDown {
+  from { opacity:0; transform: translateY(-20px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+.install-banner.show { display: flex; }
+.install-icon { font-size: 26px; flex-shrink:0; }
+.install-text { flex:1; }
+.install-title { font-family:'Cinzel',serif; font-size:12px; color:var(--gold); letter-spacing:0.1em; margin-bottom:3px; }
+.install-sub   { font-size:11px; color:var(--text3); font-style:italic; }
+.install-btn {
+  padding: 8px 14px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
+  border: none;
+  color: var(--bg);
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.install-close {
+  background:none; border:none; color:var(--text3);
+  font-size:16px; cursor:pointer; flex-shrink:0;
+}
+
+/* ── CANVAS (share as image) ── */
+#share-canvas { display:none; position:absolute; }
+</style>
+</head>
+<body>
+
+<!-- LIST SCREEN -->
+<div class="screen active" id="list-screen">
+  <div class="status-spacer"></div>
+  <div class="app-header">
+    <div>
+      <div class="app-title">VERSO</div>
+      <div class="app-subtitle">Bloc de Poesía &amp; Canciones</div>
+    </div>
+    <button class="icon-btn" id="search-btn" onclick="toggleSearch()" aria-label="Buscar">🔍</button>
+  </div>
+
+  <div class="search-wrap" id="search-wrap">
+    <div class="search-box">
+      <span class="search-icon">✦</span>
+      <input class="search-input" id="search-input" placeholder="Buscar poemas..." oninput="renderList()" autocomplete="off" autocorrect="off" spellcheck="false">
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><span id="stat-total">0</span>TOTAL</div>
+    <div class="stat"><span id="stat-poems">0</span>POEMAS</div>
+    <div class="stat"><span id="stat-songs">0</span>CANCIONES</div>
+  </div>
+
+  <div class="list-scroll" id="notes-list">
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">✦</div>
+      <div class="empty-title">Tus versos te esperan</div>
+      <div class="empty-text">Toca el botón dorado<br>para comenzar a escribir</div>
+    </div>
+  </div>
+
+  <button class="fab" onclick="newNote()" aria-label="Nueva nota">✦</button>
+</div>
+
+<!-- EDITOR SCREEN -->
+<div class="screen" id="editor-screen">
+  <div class="status-spacer"></div>
+  <div class="editor-header">
+    <button class="back-btn" onclick="saveAndBack()" aria-label="Volver">←</button>
+    <input class="title-input" id="note-title" placeholder="Título del poema..." maxlength="80" autocomplete="off" autocorrect="off">
+    <button class="icon-btn" onclick="shareCurrentNote()" aria-label="Compartir" style="color:var(--accent);border-color:rgba(123,111,255,0.3);">↑</button>
+  </div>
+
+  <div class="type-row">
+    <button class="type-chip active" data-type="poem"  onclick="selectType(this)">Poema</button>
+    <button class="type-chip song"   data-type="song"  onclick="selectType(this)">Canción</button>
+    <button class="type-chip haiku"  data-type="haiku" onclick="selectType(this)">Haiku</button>
+    <button class="type-chip free"   data-type="free"  onclick="selectType(this)">Verso libre</button>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool-btn" onclick="insert('\n\n—\n\n')">Estrofa</button>
+    <button class="tool-btn song-tool" onclick="insert('\n[Coro]\n')">Coro</button>
+    <button class="tool-btn song-tool" onclick="insert('\n[Verso]\n')">Verso</button>
+    <button class="tool-btn song-tool" onclick="insert('\n[Puente]\n')">Puente</button>
+    <div class="tool-divider"></div>
+    <button class="tool-btn" onclick="insert('…')">…</button>
+    <button class="tool-btn" onclick="insert('—')">—</button>
+    <button class="tool-btn" onclick="insert('«»'); moveCursorBack(1)">«»</button>
+  </div>
+
+  <div class="editor-body">
+    <textarea class="content-input" id="note-content"
+      placeholder="Escribe tus versos aquí..."
+      oninput="updateStatus()" onclick="updateStatus()" onkeyup="updateStatus()"
+    ></textarea>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-item">SÍL <span id="syl-count">—</span></div>
+    <div class="status-item">PAL <span id="word-count">0</span></div>
+    <div class="status-spacer-flex"></div>
+    <div class="status-item" id="save-indicator" style="color:var(--text3)">✦ guardado</div>
+  </div>
+</div>
+
+<!-- SHARE OVERLAY + SHEET -->
+<div class="overlay" id="share-overlay" onclick="closeShare()"></div>
+<div class="bottom-sheet" id="share-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title">✦ COMPARTIR ✦</div>
+  <div class="share-grid">
+    <div class="share-opt" onclick="doShare('native')"><span class="opt-icon">📤</span>COMPARTIR</div>
+    <div class="share-opt" onclick="doShare('copy')"><span class="opt-icon">📋</span>COPIAR</div>
+    <div class="share-opt" onclick="doShare('image')"><span class="opt-icon">🖼</span>IMAGEN</div>
+    <div class="share-opt" onclick="doShare('whatsapp')"><span class="opt-icon">💬</span>WHATSAPP</div>
+    <div class="share-opt" onclick="doShare('email')"><span class="opt-icon">✉️</span>EMAIL</div>
+    <div class="share-opt" onclick="doShare('twitter')"><span class="opt-icon">✦</span>X / TWITTER</div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM -->
+<div class="overlay" id="delete-overlay" onclick="closeDelete()"></div>
+<div class="bottom-sheet delete-sheet" id="delete-sheet">
+  <div class="sheet-handle"></div>
+  <div class="delete-title">Eliminar poema</div>
+  <div class="delete-sub">Esta acción no se puede deshacer</div>
+  <div class="delete-btns">
+    <button class="btn-cancel" onclick="closeDelete()">Cancelar</button>
+    <button class="btn-confirm" onclick="confirmDelete()">Eliminar</button>
+  </div>
+</div>
+
+<!-- INSTALL BANNER -->
+<div class="install-banner" id="install-banner">
+  <span class="install-icon">✦</span>
+  <div class="install-text">
+    <div class="install-title">INSTALAR VERSO</div>
+    <div class="install-sub">Añadir a pantalla de inicio</div>
+  </div>
+  <button class="install-btn" id="install-btn">Instalar</button>
+  <button class="install-close" onclick="dismissInstall()">✕</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- Canvas for image export -->
+<canvas id="share-canvas"></canvas>
+
+<script>
+// ── STATE ──
+let notes = [];
+let current = null;
+let shareId = null;
+let deleteId = null;
+let searchOpen = false;
+let deferredInstall = null;
+let autoSaveTimer = null;
+
+// ── STORAGE ──
+function load() {
+  try { notes = JSON.parse(localStorage.getItem('verso-notes') || '[]'); } catch { notes = []; }
+}
+function save() {
+  try { localStorage.setItem('verso-notes', JSON.stringify(notes)); } catch {}
+}
+
+// ── INIT ──
+load();
+renderList();
+showScreen('list-screen');
+
+// Handle ?action=new shortcut
+if (location.search.includes('action=new')) { newNote(); history.replaceState({}, '', location.pathname); }
+
+// ── SCREENS ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('visible');
+    if (s.id !== id) {
+      setTimeout(() => {
+        if (!s.classList.contains('visible')) s.classList.remove('active');
+      }, 350);
+    }
+  });
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('visible')));
+}
+
+// ── LIST ──
+function renderList() {
+  const q = (document.getElementById('search-input')?.value || '').toLowerCase();
+  const list = document.getElementById('notes-list');
+  const empty = document.getElementById('empty-state');
+
+  const filtered = notes.filter(n =>
+    !q || n.title.toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q)
+  ).sort((a, b) => b.updated - a.updated);
+
+  document.getElementById('stat-total').textContent = notes.length;
+  document.getElementById('stat-poems').textContent = notes.filter(n => n.type !== 'song').length;
+  document.getElementById('stat-songs').textContent = notes.filter(n => n.type === 'song').length;
+
+  list.querySelectorAll('.note-card').forEach(c => c.remove());
+
+  if (filtered.length === 0) { empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+
+  const labels = { poem:'Poema', song:'Canción', haiku:'Haiku', free:'Verso Libre' };
+
+  filtered.forEach((note, i) => {
+    const card = document.createElement('div');
+    card.className = 'note-card';
+    card.style.animationDelay = Math.min(i * 0.04, 0.3) + 's';
+    const dotClass = note.type === 'song' ? 'song' : note.type === 'haiku' ? 'haiku' : note.type === 'free' ? 'free' : '';
+    const date = new Date(note.updated).toLocaleDateString('es-ES', { day:'numeric', month:'short', year:'numeric' });
+    const preview = (note.content || '').trim().split('\n').filter(l => l.trim()).slice(0, 2).join('\n');
+    card.innerHTML = `
+      <div class="card-badge"><span class="badge-dot ${dotClass}"></span>${labels[note.type] || 'Poema'}</div>
+      <div class="card-title">${esc(note.title || 'Sin título')}</div>
+      ${preview ? `<div class="card-preview">${esc(preview)}</div>` : ''}
+      <div class="card-footer">
+        <span class="card-date">${date}</span>
+        <div class="card-actions">
+          <button class="card-btn share" onclick="event.stopPropagation(); openShare('${note.id}')" aria-label="Compartir">↑</button>
+          <button class="card-btn delete" onclick="event.stopPropagation(); openDelete('${note.id}')" aria-label="Eliminar">✕</button>
+        </div>
+      </div>`;
+    card.addEventListener('click', () => openNote(note.id));
+    list.appendChild(card);
+  });
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── NOTES CRUD ──
+function newNote() {
+  current = { id: Date.now().toString(), title:'', content:'', type:'poem', created:Date.now(), updated:Date.now() };
+  openEditor();
+}
+
+function openNote(id) {
+  current = notes.find(n => n.id === id);
+  if (!current) return;
+  openEditor();
+}
+
+function openEditor() {
+  document.getElementById('note-title').value = current.title;
+  document.getElementById('note-content').value = current.content;
+  // Set type chips
+  document.querySelectorAll('.type-chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.type === current.type);
+  });
+  updateSongTools();
+  updateStatus();
+  document.getElementById('save-indicator').textContent = '✦ guardado';
+  document.getElementById('editor-screen').style.transform = 'translateX(100%)';
+  showScreen('editor-screen');
+  setTimeout(() => { document.getElementById('note-content').focus(); }, 400);
+}
+
+function saveNote() {
+  if (!current) return;
+  current.title   = document.getElementById('note-title').value.trim() || 'Sin título';
+  current.content = document.getElementById('note-content').value;
+  current.updated = Date.now();
+  const idx = notes.findIndex(n => n.id === current.id);
+  if (idx >= 0) notes[idx] = current; else notes.push(current);
+  save();
+  document.getElementById('save-indicator').textContent = '✦ guardado';
+}
+
+function saveAndBack() {
+  const title   = document.getElementById('note-title').value.trim();
+  const content = document.getElementById('note-content').value;
+  if (title || content) saveNote();
+  document.getElementById('list-screen').style.transform = 'translateX(-100%)';
+  showScreen('list-screen');
+  renderList();
+  setTimeout(() => { document.getElementById('list-screen').style.transform = ''; }, 10);
+}
+
+// Auto-save on typing
+document.getElementById('note-content').addEventListener('input', () => {
+  document.getElementById('save-indicator').textContent = '• editando';
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(saveNote, 1500);
+});
+document.getElementById('note-title').addEventListener('input', () => {
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(saveNote, 1500);
+});
+
+// Back gesture (Android)
+window.addEventListener('popstate', e => {
+  if (document.getElementById('editor-screen').classList.contains('active')) {
+    saveAndBack();
+  } else if (document.getElementById('share-sheet').classList.contains('open')) {
+    closeShare();
+  } else if (document.getElementById('delete-sheet').classList.contains('open')) {
+    closeDelete();
+  }
+});
+// Push dummy state so popstate fires
+history.pushState({ page: 'list' }, '');
+
+// ── TYPE SELECTOR ──
+function selectType(btn) {
+  document.querySelectorAll('.type-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  if (current) current.type = btn.dataset.type;
+  updateSongTools();
+}
+
+function updateSongTools() {
+  const isSong = current?.type === 'song';
+  document.querySelectorAll('.song-tool').forEach(b => { b.style.display = isSong ? '' : 'none'; });
+}
+
+// ── TOOLBAR ──
+function insert(text) {
+  const ta = document.getElementById('note-content');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  ta.value = ta.value.slice(0,s) + text + ta.value.slice(e);
+  ta.selectionStart = ta.selectionEnd = s + text.length;
+  ta.focus();
+  updateStatus();
+}
+
+function moveCursorBack(n) {
+  const ta = document.getElementById('note-content');
+  ta.selectionStart = ta.selectionEnd = ta.selectionStart - n;
+}
+
+// ── STATUS BAR ──
+function updateStatus() {
+  const ta = document.getElementById('note-content');
+  const words = ta.value.trim().split(/\s+/).filter(w => w).length;
+  document.getElementById('word-count').textContent = words;
+  // Syllable count for current line
+  const pos = ta.selectionStart;
+  const line = ta.value.slice(0, pos).split('\n').pop() || '';
+  document.getElementById('syl-count').textContent = countSyl(line) || '—';
+}
+
+function countSyl(text) {
+  if (!text.trim()) return 0;
+  const words = text.toLowerCase().replace(/[^a-záéíóúüñ\s]/g,'').trim().split(/\s+/).filter(w=>w);
+  let t = 0;
+  words.forEach(w => {
+    const groups = w.match(/[aeiouáéíóúü]+/gi) || [];
+    let c = groups.length;
+    groups.forEach(g => {
+      if (g.length >= 2 && /[aeo][iuáéó]|[iu][aeoáéó]/i.test(g)) c--;
+    });
+    t += Math.max(1, c);
+  });
+  return t;
+}
+
+// ── SEARCH ──
+function toggleSearch() {
+  searchOpen = !searchOpen;
+  const wrap = document.getElementById('search-wrap');
+  wrap.classList.toggle('open', searchOpen);
+  if (searchOpen) document.getElementById('search-input').focus();
+  else { document.getElementById('search-input').value = ''; renderList(); }
+}
+
+// ── SHARE ──
+function openShare(id) {
+  shareId = id;
+  document.getElementById('share-overlay').classList.add('open');
+  document.getElementById('share-sheet').classList.add('open');
+  history.pushState({ modal:'share' }, '');
+}
+function shareCurrentNote() {
+  saveNote();
+  shareId = current?.id;
+  document.getElementById('share-overlay').classList.add('open');
+  document.getElementById('share-sheet').classList.add('open');
+  history.pushState({ modal:'share' }, '');
+}
+function closeShare() {
+  document.getElementById('share-overlay').classList.remove('open');
+  document.getElementById('share-sheet').classList.remove('open');
+}
+
+function getNote() { return notes.find(n => n.id === shareId) || current; }
+
+function fmtNote(note) {
+  if (!note) return '';
+  return (note.title ? `✦ ${note.title} ✦\n\n` : '') + (note.content || '');
+}
+
+function doShare(type) {
+  const note = getNote();
+  const text = fmtNote(note);
+  closeShare();
+  switch(type) {
+    case 'native':
+      if (navigator.share) navigator.share({ title: note?.title || 'Poema', text });
+      else { navigator.clipboard.writeText(text); toast('✦ Copiado'); }
+      break;
+    case 'copy':
+      navigator.clipboard.writeText(text).then(() => toast('✦ Copiado al portapapeles'));
+      break;
+    case 'whatsapp':
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      break;
+    case 'email':
+      window.open(`mailto:?subject=${encodeURIComponent(note?.title || 'Poema')}&body=${encodeURIComponent(text)}`, '_blank');
+      break;
+    case 'twitter':
+      const preview = (note?.content || '').split('\n').filter(l=>l.trim()).slice(0,2).join(' / ');
+      window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(preview + (note?.title ? '\n— ' + note.title : ''))}`, '_blank');
+      break;
+    case 'image':
+      exportImage(note);
+      break;
+  }
+}
+
+function exportImage(note) {
+  const canvas = document.getElementById('share-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = 900, H = 1200;
+  canvas.width = W; canvas.height = H;
+
+  ctx.fillStyle = '#0a0a0f';
+  ctx.fillRect(0, 0, W, H);
+
+  const g = ctx.createRadialGradient(W*0.15, H*0.1, 0, W*0.15, H*0.1, W*0.9);
+  g.addColorStop(0, 'rgba(123,111,255,0.09)'); g.addColorStop(1, 'transparent');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(201,169,110,0.25)'; ctx.lineWidth = 1;
+  ctx.strokeRect(28, 28, W-56, H-56);
+
+  ctx.fillStyle = '#c9a96e'; ctx.font = '600 22px Georgia,serif'; ctx.textAlign = 'center';
+  ctx.fillText('✦  VERSO  ✦', W/2, 80);
+
+  if (note?.title) {
+    ctx.font = 'italic 400 38px Georgia,serif'; ctx.fillStyle = '#e8e4da';
+    const titleLines = wrapText(ctx, note.title, W - 120, 38);
+    titleLines.forEach((l, i) => ctx.fillText(l, W/2, 140 + i * 52));
+  }
+
+  ctx.font = 'italic 400 24px Georgia,serif'; ctx.fillStyle = '#b0a890';
+  const lines = (note?.content || '').split('\n');
+  let y = note?.title ? 200 + Math.ceil((note.title.length/30)) * 52 : 160;
+  for (const raw of lines) {
+    if (y > H - 120) break;
+    const wrapped = raw.trim() ? wrapText(ctx, raw, W - 160, 24) : [''];
+    wrapped.forEach(wl => {
+      ctx.fillText(wl, W/2, y);
+      y += wl ? 46 : 24;
+    });
+  }
+
+  ctx.fillStyle = 'rgba(201,169,110,0.3)'; ctx.font = '13px Georgia,serif';
+  ctx.fillText('Escrito con Verso ✦', W/2, H - 44);
+
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = (note?.title || 'poema') + '.png'; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+    toast('✦ Imagen guardada');
+  }, 'image/png');
+}
+
+function wrapText(ctx, text, maxW, fontSize) {
+  const words = text.split(' ');
+  const lines = []; let line = '';
+  words.forEach(w => {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+    else line = test;
+  });
+  if (line) lines.push(line);
+  return lines;
+}
+
+// ── DELETE ──
+function openDelete(id) {
+  deleteId = id;
+  document.getElementById('delete-overlay').classList.add('open');
+  document.getElementById('delete-sheet').classList.add('open');
+  history.pushState({ modal:'delete' }, '');
+}
+function closeDelete() {
+  document.getElementById('delete-overlay').classList.remove('open');
+  document.getElementById('delete-sheet').classList.remove('open');
+}
+function confirmDelete() {
+  notes = notes.filter(n => n.id !== deleteId);
+  save(); closeDelete(); renderList();
+  toast('Poema eliminado');
+}
+
+// ── TOAST ──
+function toast(msg, dur = 2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ── PWA INSTALL ──
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  if (!localStorage.getItem('verso-install-dismissed')) {
+    setTimeout(() => { document.getElementById('install-banner').classList.add('show'); }, 2000);
+  }
+});
+
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  const { outcome } = await deferredInstall.userChoice;
+  if (outcome === 'accepted') toast('✦ Verso instalado');
+  deferredInstall = null;
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+function dismissInstall() {
+  document.getElementById('install-banner').classList.remove('show');
+  localStorage.setItem('verso-install-dismissed', '1');
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-banner').classList.remove('show');
+  toast('✦ Verso instalado correctamente');
+});
+
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => { console.log('SW registrado:', reg.scope); })
+      .catch(err => { console.warn('SW error:', err); });
+  });
+}
+
+// ── KEYBOARD HANDLING (evitar que el teclado rompa el layout) ──
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => {
+    const editorScreen = document.getElementById('editor-screen');
+    if (editorScreen.classList.contains('active')) {
+      editorScreen.style.height = window.visualViewport.height + 'px';
+    } else {
+      editorScreen.style.height = '';
+    }
+  });
+}
+</script>
+</body>
+</html>
